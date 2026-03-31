@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中華民國「身分證/居留證」產生器與驗證工具</title>
+    <!-- 引入 Tailwind CSS CDN，快速建立現代化UI背景與元件 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 
+         * 目的：定義亮色系的客製化毛玻璃特效與按鈕微動畫
+         * 修改邏輯：擴充 Tailwind，將原先深色系的 rgba(0,0,0) 與低透明度替換為高透光白底 rgba(255,255,255)，並降低陰影濃度。
+         */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05); /* 減輕陰影，維持輕盈感 */
+        }
+
+        .input-glass {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(200, 210, 220, 0.5);
+            color: #1f2937; /* text-gray-800 */
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-glass:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-hover:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-hover:active:not(:disabled) {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<!-- 
+   目的：設定網頁主背景與全域文字顏色
+   修改邏輯：從暗灰漸層 `from-gray-900` 改為淺藍與純白漸層 `from-blue-50 via-white to-blue-50`，文字改為深灰色 `text-gray-800`
+-->
+<body
+    class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 text-gray-800 p-4 md:p-8 flex flex-col items-center justify-center">
+
+    <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <!-- 左側面板：產生器 -->
+        <div class="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
+            <!-- 裝飾用光暈 -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-400 rounded-full blur-3xl opacity-30"></div>
+
+            <!-- 
+               目的：左側標題設計
+               修改邏輯：移除 `text-white`，繼承 `text-gray-800`，使標題在白底下依然清晰
+            -->
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2">
+                    </path>
+                </svg>
+                證件號碼產生器
+            </h2>
+
+            <div class="space-y-5 relative z-10">
+                <!-- 縣市選擇 -->
+                <!-- 
+                   目的：選擇清單
+                   修改邏輯：標籤改為 `text-gray-600`，輸入框文字改為 `text-gray-800`
+                -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">戶籍縣市 (第一碼)</label>
+                    <select id="gen-city" class="w-full input-glass rounded-lg px-4 py-2 appearance-none">
+                        <!-- 選項由 JS 動態生成 -->
+                    </select>
+                </div>
+
+                <!-- 類別選擇 -->
+                <!-- 
+                   目的：證件類別單選按鈕設計
+                   修改邏輯：從深色 `bg-gray-800/50` 改為淺色 `bg-white/60`，hover 改為 `bg-blue-50`，文字顏色相應調亮。
+                -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">證件類別</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label
+                            class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-2 py-2 cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="radio" name="gen-type" value="ID" class="hidden peer" checked>
+                            <span
+                                class="text-xs md:text-sm text-gray-500 peer-checked:text-blue-600 peer-checked:font-bold font-medium">身分證</span>
+                        </label>
+                        <label
+                            class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-2 py-2 cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="radio" name="gen-type" value="NEW_RESIDENT" class="hidden peer">
+                            <span
+                                class="text-xs md:text-sm text-gray-500 peer-checked:text-blue-600 peer-checked:font-bold font-medium">新式居留</span>
+                        </label>
+                        <label
+                            class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-2 py-2 cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="radio" name="gen-type" value="OLD_RESIDENT" class="hidden peer">
+                            <span
+                                class="text-xs md:text-sm text-gray-500 peer-checked:text-blue-600 peer-checked:font-bold font-medium">舊式居留</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 性別選擇 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">性別</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label
+                            class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-4 py-2 cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="radio" name="gen-gender" value="M" class="hidden peer" checked>
+                            <span class="text-sm text-gray-500 peer-checked:text-blue-600 peer-checked:font-bold font-medium">男性</span>
+                        </label>
+                        <label
+                            class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-4 py-2 cursor-pointer hover:bg-pink-50 transition-colors">
+                            <input type="radio" name="gen-gender" value="F" class="hidden peer">
+                            <span class="text-sm text-gray-500 peer-checked:text-pink-500 peer-checked:font-bold font-medium">女性</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 組數設定 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">產生組數 (1~10)</label>
+                    <input type="number" id="gen-count" min="1" max="10" value="1"
+                        class="w-full input-glass rounded-lg px-4 py-2">
+                </div>
+
+                <!-- 產生按鈕 -->
+                <!-- 
+                   目的：維持原本藍色調，並加上陰影設計
+                   修改邏輯：使用預設的 `bg-blue-600`
+                -->
+                <button id="btn-generate"
+                    class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-4 rounded-xl btn-hover shadow-md border border-blue-400/30">
+                    立即產生
+                </button>
+
+                <!-- 結果顯示區 -->
+                <!-- 
+                   目的：亮色系結果顯示框
+                   修改邏輯：改為淡藍色底 `bg-blue-50/80`，黑字
+                -->
+                <div id="gen-result" class="hidden mt-4 p-4 rounded-lg bg-blue-50/80 border border-blue-200/50">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm text-gray-600">產生結果：</span>
+                        <button id="btn-copy-gen" class="text-xs text-blue-600 hover:text-blue-500 font-bold">複製全部</button>
+                    </div>
+                    <!-- 修改邏輯：結果字體改為深灰色，更融入亮色主題 -->
+                    <ul id="gen-list" class="space-y-1 font-mono text-lg text-slate-800 tracking-wider font-semibold">
+                        <!-- 結果清單 -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側面板：驗證器 -->
+        <div class="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
+            <!-- 裝飾用光暈 -->
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-purple-400 rounded-full blur-3xl opacity-30"></div>
+
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <svg class="w-6 h-6 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                證件號碼驗證器
+            </h2>
+
+            <div class="space-y-6 relative z-10">
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">輸入證件號碼 (10碼)</label>
+                    <input type="text" id="val-input" maxlength="10" placeholder="例如：A123456789"
+                        class="w-full input-glass rounded-lg px-4 py-3 font-mono text-lg tracking-widest uppercase">
+                </div>
+
+                <button id="btn-validate"
+                    class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-4 rounded-xl btn-hover shadow-md border border-purple-400/30">
+                    執行驗證
+                </button>
+
+                <!-- 驗證結果顯示區 -->
+                <!-- 
+                   目的：結果訊息的配色設計
+                   修改邏輯：底色較明亮的情境下，修改描述文字 `text-gray-300` 為 `text-gray-600`，減少對比突兀感。
+                -->
+                <div id="val-result" class="hidden flex items-start gap-4 p-4 rounded-xl bg-white border border-gray-100 shadow-sm">
+                    <div id="val-icon" class="mt-1">
+                        <!-- Icon 動態插入 -->
+                    </div>
+                    <div>
+                        <h3 id="val-title" class="text-lg font-bold text-gray-800"></h3>
+                        <p id="val-desc" class="text-sm text-gray-600 mt-1"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 
+      目的：顯示目前系統版本與更新日期
+      修改邏輯：改為稍亮的字體 `text-gray-400`
+    -->
+    <div class="mt-8 text-center text-sm text-gray-400 font-mono tracking-wider">
+        v1.0 　2026-03-31
+    </div>
+
+    <!-- ===== JavaScript 區塊 ===== -->
+    <script>
+        const CITY_MAP = {
+            'A': { name: '臺北市', val: 10 }, 'B': { name: '臺中市', val: 11 },
+            'C': { name: '基隆市', val: 12 }, 'D': { name: '臺南市', val: 13 },
+            'E': { name: '高雄市', val: 14 }, 'F': { name: '新北市', val: 15 },
+            'G': { name: '宜蘭縣', val: 16 }, 'H': { name: '桃園市', val: 17 },
+            'I': { name: '嘉義市', val: 34 }, 'J': { name: '新竹縣', val: 18 },
+            'K': { name: '苗栗縣', val: 19 }, 'L': { name: '臺中縣(舊)', val: 20 },
+            'M': { name: '南投縣', val: 21 }, 'N': { name: '彰化縣', val: 22 },
+            'O': { name: '新竹市', val: 35 }, 'P': { name: '雲林縣', val: 23 },
+            'Q': { name: '嘉義縣', val: 24 }, 'R': { name: '臺南縣(舊)', val: 25 },
+            'S': { name: '高雄縣(舊)', val: 26 }, 'T': { name: '屏東縣', val: 27 },
+            'U': { name: '花蓮縣', val: 28 }, 'V': { name: '臺東縣', val: 29 },
+            'W': { name: '金門縣', val: 32 }, 'X': { name: '澎湖縣', val: 30 },
+            'Y': { name: '陽明山(舊)', val: 31 }, 'Z': { name: '連江縣', val: 33 }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCitySelect();
+            bindEvents();
+        });
+
+        function initCitySelect() {
+            const select = document.getElementById('gen-city');
+            Object.entries(CITY_MAP).forEach(([key, data]) => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                /* 
+                 * 目的：調整 Option 清單樣式
+                 * 修改邏輯：因應亮色系背景，將原本 `bg-gray-800 text-white` 改為 `bg-white text-gray-800`
+                 */
+                opt.className = "bg-white text-gray-800";
+                opt.textContent = `${key} - ${data.name}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function calculateChecksum(id) {
+            let sum = 0;
+            const firstChar = id.charAt(0);
+            const firstNum = CITY_MAP[firstChar].val;
+
+            sum += Math.floor(firstNum / 10) + (firstNum % 10) * 9;
+
+            const weights = [8, 7, 6, 5, 4, 3, 2, 1];
+            for (let i = 1; i < 9; i++) {
+                let charVal;
+                if (i === 1 && /[A-D]/.test(id.charAt(1))) {
+                    charVal = CITY_MAP[id.charAt(1)].val % 10;
+                } else {
+                    charVal = parseInt(id.charAt(i), 10);
+                }
+                sum += charVal * weights[i - 1];
+            }
+            return (10 - (sum % 10)) % 10;
+        }
+
+        function bindEvents() {
+            document.getElementById('btn-generate').addEventListener('click', () => {
+                const city = document.getElementById('gen-city').value;
+                const gender = document.querySelector('input[name="gen-gender"]:checked').value;
+                const type = document.querySelector('input[name="gen-type"]:checked').value;
+                let count = parseInt(document.getElementById('gen-count').value, 10);
+
+                if (isNaN(count) || count < 1) count = 1;
+                if (count > 10) count = 10;
+
+                const results = [];
+                for (let i = 0; i < count; i++) {
+                    results.push(generateSingleId(city, gender, type));
+                }
+
+                showGeneratedResults(results);
+            });
+
+            document.getElementById('btn-copy-gen').addEventListener('click', () => {
+                const results = Array.from(document.getElementById('gen-list').querySelectorAll('li'))
+                    .map(li => li.textContent).join('\n');
+                if (!results) return;
+                navigator.clipboard.writeText(results).then(() => {
+                    const btn = document.getElementById('btn-copy-gen');
+                    const orig = btn.textContent;
+                    btn.textContent = '已複製!';
+                    setTimeout(() => btn.textContent = orig, 1500);
+                });
+            });
+
+            document.getElementById('btn-validate').addEventListener('click', () => {
+                const idStr = document.getElementById('val-input').value.trim();
+                const result = validateId(idStr);
+                showValidationResult(result);
+            });
+
+            document.getElementById('val-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    document.getElementById('btn-validate').click();
+                }
+            });
+        }
+
+        function generateSingleId(city, gender, type) {
+            let id = city;
+
+            if (type === 'ID') {
+                id += (gender === 'M' ? '1' : '2');
+            } else if (type === 'NEW_RESIDENT') {
+                id += (gender === 'M' ? '8' : '9');
+            } else if (type === 'OLD_RESIDENT') {
+                id += (gender === 'M' ? 'A' : 'B');
+            }
+
+            for (let i = 0; i < 7; i++) {
+                id += Math.floor(Math.random() * 10).toString();
+            }
+
+            const checksum = calculateChecksum(id + '0');
+            return id + checksum;
+        }
+
+        function validateId(id) {
+            id = id.toUpperCase();
+            if (id.length !== 10) return { valid: false, msg: "長度必須恰好為 10 碼" };
+            if (!CITY_MAP[id.charAt(0)]) return { valid: false, msg: "無效的首碼(縣市代碼)" };
+
+            let typeStr = "";
+            let isValidFormat = false;
+
+            if (/^[A-Z][12]\d{8}$/.test(id)) {
+                isValidFormat = true;
+                typeStr = "身分證";
+                typeStr += (id.charAt(1) === '1' ? ' (男)' : ' (女)');
+            } else if (/^[A-Z][89]\d{8}$/.test(id)) {
+                isValidFormat = true;
+                typeStr = "新式居留證";
+                typeStr += (id.charAt(1) === '8' ? ' (男)' : ' (女)');
+            } else if (/^[A-Z][A-D]\d{8}$/.test(id)) {
+                isValidFormat = true;
+                typeStr = "舊式居留證";
+                const g = id.charAt(1);
+                typeStr += (g === 'A' || g === 'C') ? ' (男)' : ' (女)';
+            } else {
+                return { valid: false, msg: "第 2 碼格式不符任何身分證或居留證規範" };
+            }
+
+            const expectedChecksum = calculateChecksum(id);
+            const actualChecksum = parseInt(id.charAt(9), 10);
+
+            if (expectedChecksum !== actualChecksum) {
+                return { valid: false, msg: `檢查碼錯誤 (預期: ${expectedChecksum}, 實收: ${actualChecksum})` };
+            }
+
+            return { valid: true, type: typeStr };
+        }
+
+        // ================= UI 畫面渲染輔助 =================
+        function showGeneratedResults(results) {
+            const container = document.getElementById('gen-result');
+            const list = document.getElementById('gen-list');
+            list.innerHTML = '';
+            results.forEach(id => {
+                const li = document.createElement('li');
+                li.textContent = id;
+                /* 
+                 * 目的：清單項目樣式與單點複製功能
+                 * 修改邏輯：
+                 *   1. 增加 cursor-pointer, hover 互動顏色讓其顯得可點擊
+                 *   2. 綁定 click 事件，利用 clipboard API 寫入單數號碼，加上「已複製!」提示
+                 * 特殊注意事項：加入短暫的 setTimeout 來恢復原本的號碼文字。
+                 */
+                li.className = "px-3 py-1 bg-white border border-gray-100 rounded inline-block w-full text-center shadow-sm cursor-pointer hover:bg-blue-50 hover:text-blue-600 transition-colors";
+                li.title = "點擊以複製";
+
+                li.addEventListener('click', () => {
+                    navigator.clipboard.writeText(id).then(() => {
+                        li.textContent = '已複製!';
+                        li.classList.add('text-green-600', 'font-bold');
+                        setTimeout(() => {
+                            li.textContent = id;
+                            li.classList.remove('text-green-600', 'font-bold');
+                        }, 1200);
+                    });
+                });
+
+                list.appendChild(li);
+            });
+            container.classList.remove('hidden');
+        }
+
+        function showValidationResult(res) {
+            const container = document.getElementById('val-result');
+            const iconBox = document.getElementById('val-icon');
+            const title = document.getElementById('val-title');
+            const desc = document.getElementById('val-desc');
+
+            container.classList.remove('hidden', 'bg-red-50', 'border-red-200', 'bg-green-50', 'border-green-200', 'bg-red-500/20', 'border-red-500', 'bg-green-500/20', 'border-green-500');
+
+            if (res.valid) {
+                container.classList.add('bg-green-50', 'border-green-200');
+                iconBox.innerHTML = '<svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+                title.textContent = "驗證成功";
+                title.className = "text-lg font-bold text-green-700";
+                desc.textContent = `這是一組有效的 ${res.type}`;
+            } else {
+                container.classList.add('bg-red-50', 'border-red-200');
+                iconBox.innerHTML = '<svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+                title.textContent = "驗證失敗";
+                title.className = "text-lg font-bold text-red-700";
+                desc.textContent = res.msg;
+            }
+        }
+    </script>
+</body>
+
+</html>

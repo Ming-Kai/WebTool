@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web工具導覽頁</title>
+    <!-- 
+      目的: 提供一個極簡的首頁清單
+      修改邏輯: 使用基礎HTML清單結構列出子工具項目
+      特殊注意事項: 保持最純粹的HTML結構，確保極佳載入速度
+    -->
+    <style>
+        body {
+            font-family: sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            color: #333;
+        }
+
+        h1 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        ul {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 12px;
+        }
+
+        a {
+            color: #0056b3;
+            text-decoration: none;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        a:hover {
+            text-decoration: underline;
+            color: #003d82;
+        }
+
+        p.desc {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 主要內容區塊 -->
+    <h1>Web 工具合集</h1>
+    <ul>
+        <!-- 連結至身分證產生器 -->
+        <li>
+            <a href="ROC_ID.html" target="_blank" rel="noopener noreferrer">中華民國身分證/居留證產生器</a>
+            <p class="desc">提供身份證與居留證號碼的產生及驗證工具。</p>
+        </li>
+        <!-- 連結至綠幕字幕工具 -->
+        <li>
+            <a href="ChromaKeySubtitles.html" target="_blank" rel="noopener noreferrer">綠幕字幕工具</a>
+            <p class="desc">綠幕背景的動態或靜態字幕產生工具。</p>
+        </li>
+    </ul>
+</body>
+
+</html>
