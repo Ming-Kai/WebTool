@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>郵政存簿帳號 產生與驗證工具</title>
+  <!-- Tailwind Play CDN：單檔即用，適合這種小工具頁 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SSDMB42S34"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+
+    gtag('config', 'G-SSDMB42S34');
+  </script>
+
+</head>
+
+<body class="bg-slate-50 text-slate-900 antialiased [font-family:system-ui,-apple-system,'Segoe_UI',sans-serif]">
+
+  <div class="mx-auto max-w-xl px-4 py-8">
+
+    <!-- 標題 -->
+    <header class="mb-5">
+      <h1 class="text-lg font-semibold tracking-tight">郵政存簿帳號 工具</h1>
+      <p class="mt-1 text-sm text-slate-500">依 mod 11 檢查碼規則，產生或驗證 7 碼號碼（局號與帳號規則相同）。</p>
+    </header>
+
+    <!-- 分頁切換 -->
+    <div id="tabs" class="mb-5 flex gap-1 rounded-lg bg-slate-200/70 p-1">
+      <button data-tab="gen" class="tab flex-1 rounded-md px-3 py-2 text-sm font-semibold transition">產生號碼</button>
+      <button data-tab="verify" class="tab flex-1 rounded-md px-3 py-2 text-sm font-semibold transition">驗證號碼</button>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+
+      <!-- 產生號碼 -->
+      <section id="panel-gen">
+        <p class="mb-4 text-xs font-medium uppercase tracking-wider text-slate-500">隨機產生一組合法號碼</p>
+
+        <button onclick="generate()"
+          class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:bg-blue-800">產生號碼</button>
+
+        <div id="gen-wrap" class="mt-4 hidden">
+          <div class="mb-1 flex items-center gap-2 text-xs text-slate-500">
+            號碼
+            <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">mod 11</span>
+            <span id="copied-badge"
+              class="hidden rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">已複製</span>
+          </div>
+          <div id="gen-result" onclick="copyResult()" title="點擊複製號碼"
+            class="cursor-pointer select-all rounded-md border-l-4 border-blue-500 bg-blue-50 px-3 py-2.5 text-lg font-semibold tracking-widest text-blue-900 transition hover:bg-blue-100">
+            —</div>
+          <p class="mt-1.5 text-xs text-slate-400">點一下號碼即可複製</p>
+        </div>
+      </section>
+
+      <!-- 驗證號碼 -->
+      <section id="panel-verify" class="hidden">
+        <p class="mb-4 text-xs font-medium uppercase tracking-wider text-slate-500">輸入 7 碼號碼進行驗證</p>
+
+        <label for="verify-input" class="mb-1.5 block text-sm text-slate-500">號碼（可直接貼上，會自動去除非數字）</label>
+        <input id="verify-input" type="text" inputmode="numeric" placeholder="請輸入 7 碼號碼"
+          class="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2.5 text-lg font-medium tracking-[0.35em] text-slate-900 outline-none transition placeholder:tracking-normal placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100">
+        <p class="mb-4 mt-1.5 text-xs text-slate-400">前 6 碼為流水號，第 7 碼為檢查碼</p>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="verify()"
+            class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:bg-blue-800">驗證</button>
+          <button onclick="clearVerify()"
+            class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 active:bg-slate-200">清除</button>
+        </div>
+
+        <div id="verify-result" class="mt-4 hidden rounded-md border px-3.5 py-2.5 text-sm font-medium"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- 分頁 active 樣式 -->
+  <style type="text/tailwindcss">
+    .tab {
+      @apply text-slate-500 hover:text-slate-700;
+    }
+    .tab.active {
+      @apply bg-blue-600 text-white shadow;
+    }
+  </style>
+
+  <script>
+    // 分頁切換
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+      document.getElementById('panel-gen').classList.toggle('hidden', tab !== 'gen');
+      document.getElementById('panel-verify').classList.toggle('hidden', tab !== 'verify');
+    }
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+    switchTab('gen'); // 預設顯示產生頁
+
+    // 檢查碼：前 6 碼加權（2,3,4,5,6,7），總和取 mod 11（局號、帳號皆相同）
+    function calcCheck(d) {
+      const sum = d[0] * 2 + d[1] * 3 + d[2] * 4 + d[3] * 5 + d[4] * 6 + d[5] * 7;
+      return (11 - (sum % 11)) % 11;
+    }
+
+    function randDigits() {
+      return Array.from({ length: 6 }, () => Math.floor(Math.random() * 10));
+    }
+
+    function generate() {
+      // mod 11 檢查碼可能算出 10，無法用單一數字表示，這類號碼不會核發，故重抽
+      let d, c;
+      do {
+        d = randDigits();
+        c = calcCheck(d);
+      } while (c === 10);
+      document.getElementById('gen-result').textContent = [...d, c].join(''); // 純 7 碼、不加分隔符
+      document.getElementById('gen-wrap').classList.remove('hidden');
+      document.getElementById('copied-badge').classList.add('hidden');
+    }
+
+    // 點擊號碼複製；file:// 下 clipboard API 可能失效，備援用 execCommand
+    let copyTimer;
+    function copyResult() {
+      const text = document.getElementById('gen-result').textContent;
+      if (!text || text === '—') return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopied).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showCopied(); } catch (e) { }
+      document.body.removeChild(ta);
+    }
+    function showCopied() {
+      const badge = document.getElementById('copied-badge');
+      badge.classList.remove('hidden');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => badge.classList.add('hidden'), 1500);
+    }
+
+    // 驗證輸入框：只留數字、最多 7 碼，貼上含 - 或空白會自動清除
+    const verifyInput = document.getElementById('verify-input');
+    verifyInput.addEventListener('input', () => {
+      verifyInput.value = verifyInput.value.replace(/\D/g, '').slice(0, 7);
+      hideResult();
+    });
+
+    function showResult(ok, text) {
+      const res = document.getElementById('verify-result');
+      res.textContent = text;
+      res.className = 'mt-4 rounded-md border px-3.5 py-2.5 text-sm font-medium ' +
+        (ok ? 'border-green-200 bg-green-50 text-green-700'
+          : 'border-red-200 bg-red-50 text-red-700');
+    }
+    function hideResult() {
+      document.getElementById('verify-result').classList.add('hidden');
+    }
+
+    function verify() {
+      const raw = verifyInput.value.replace(/\D/g, '');
+      if (raw.length !== 7) {
+        showResult(false, '請輸入完整的 7 位數字。');
+        return;
+      }
+      const digits = raw.split('').map(Number);
+      const d6 = digits.slice(0, 6);
+      const checkInput = digits[6];
+      const expected = calcCheck(d6);
+      const sum = d6[0] * 2 + d6[1] * 3 + d6[2] * 4 + d6[3] * 5 + d6[4] * 6 + d6[5] * 7;
+
+      if (checkInput === expected) {
+        showResult(true, `✓ 符合 mod 11 規則。加權和 ${sum}，檢查碼應為 ${expected}，輸入正確。`);
+      } else {
+        showResult(false, `✗ 不符合 mod 11 規則。加權和 ${sum}，檢查碼應為 ${expected}，但輸入為 ${checkInput}。`);
+      }
+    }
+
+    function clearVerify() {
+      verifyInput.value = '';
+      hideResult();
+      verifyInput.focus();
+    }
+  </script>
+</body>
+
+</html>
