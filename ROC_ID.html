@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>中華民國「身分證/居留證」產生器與驗證工具</title>
+    <meta name="description" content="中華民國身分證字號與居留證號碼產生器及驗證工具，支援各縣市代碼、性別、新式與舊式居留證，可批次產生並即時驗證檢查碼正確性。">
+    <meta name="keywords" content="身分證產生器,身分證字號產生器,身分證驗證,居留證號碼,居留證產生器,身分證檢查碼,台灣身分證,證件號碼驗證,ROC ID,身分證字號驗證">
     <!-- 引入 Tailwind CSS CDN，快速建立現代化UI背景與元件 -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -21,13 +23,15 @@
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05); /* 減輕陰影，維持輕盈感 */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05);
+            /* 減輕陰影，維持輕盈感 */
         }
 
         .input-glass {
             background: rgba(255, 255, 255, 0.6);
             border: 1px solid rgba(200, 210, 220, 0.5);
-            color: #1f2937; /* text-gray-800 */
+            color: #1f2937;
+            /* text-gray-800 */
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
@@ -65,8 +69,18 @@
    目的：設定網頁主背景與全域文字顏色
    修改邏輯：從暗灰漸層 `from-gray-900` 改為淺藍與純白漸層 `from-blue-50 via-white to-blue-50`，文字改為深灰色 `text-gray-800`
 -->
+
 <body
     class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 text-gray-800 p-4 md:p-8 flex flex-col items-center justify-center">
+
+    <header class="w-full max-w-5xl text-center mb-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-800">
+            中華民國身分證字號 / 居留證號碼 - 產生與驗證工具
+        </h1>
+        <p class="mt-3 text-sm md:text-base text-gray-500 max-w-2xl mx-auto">
+            產生與驗證台灣身分證字號及居留證號碼，支援各縣市戶籍代碼、性別、新式與舊式居留證，並可即時檢查末碼檢查碼是否正確。
+        </p>
+    </header>
 
     <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
 
@@ -137,12 +151,14 @@
                         <label
                             class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-4 py-2 cursor-pointer hover:bg-blue-50 transition-colors">
                             <input type="radio" name="gen-gender" value="M" class="hidden peer" checked>
-                            <span class="text-sm text-gray-500 peer-checked:text-blue-600 peer-checked:font-bold font-medium">男性</span>
+                            <span
+                                class="text-sm text-gray-500 peer-checked:text-blue-600 peer-checked:font-bold font-medium">男性</span>
                         </label>
                         <label
                             class="flex items-center justify-center bg-white/60 border border-gray-200 rounded-lg px-4 py-2 cursor-pointer hover:bg-pink-50 transition-colors">
                             <input type="radio" name="gen-gender" value="F" class="hidden peer">
-                            <span class="text-sm text-gray-500 peer-checked:text-pink-500 peer-checked:font-bold font-medium">女性</span>
+                            <span
+                                class="text-sm text-gray-500 peer-checked:text-pink-500 peer-checked:font-bold font-medium">女性</span>
                         </label>
                     </div>
                 </div>
@@ -172,7 +188,8 @@
                 <div id="gen-result" class="hidden mt-4 p-4 rounded-lg bg-blue-50/80 border border-blue-200/50">
                     <div class="flex justify-between items-center mb-2">
                         <span class="text-sm text-gray-600">產生結果：</span>
-                        <button id="btn-copy-gen" class="text-xs text-blue-600 hover:text-blue-500 font-bold">複製全部</button>
+                        <button id="btn-copy-gen"
+                            class="text-xs text-blue-600 hover:text-blue-500 font-bold">複製全部</button>
                     </div>
                     <!-- 修改邏輯：結果字體改為深灰色，更融入亮色主題 -->
                     <ul id="gen-list" class="space-y-1 font-mono text-lg text-slate-800 tracking-wider font-semibold">
@@ -212,7 +229,8 @@
                    目的：結果訊息的配色設計
                    修改邏輯：底色較明亮的情境下，修改描述文字 `text-gray-300` 為 `text-gray-600`，減少對比突兀感。
                 -->
-                <div id="val-result" class="hidden flex items-start gap-4 p-4 rounded-xl bg-white border border-gray-100 shadow-sm">
+                <div id="val-result"
+                    class="hidden flex items-start gap-4 p-4 rounded-xl bg-white border border-gray-100 shadow-sm">
                     <div id="val-icon" class="mt-1">
                         <!-- Icon 動態插入 -->
                     </div>
